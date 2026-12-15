@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoneyTrack - Expense Tracker</title>
+<style>
+*{box-sizing:border-box;font-family:'Segoe UI',Arial}
+body{background:#f8fafc;margin:0;padding:16px}
+.app{max-width:460px;margin:auto}
+.header{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:white;padding:22px;border-radius:20px}
+.header h1{margin:0;font-size:22px} .header p{margin:5px 0 0;opacity:.8;font-size:13px}
+.header h2{font-size:32px;margin:15px 0 0}
+.stats{display:flex;gap:10px;margin:14px 0}
+.stats div{flex:1;background:white;padding:14px;border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.stats small{color:#64748b} .stats b{display:block;font-size:18px;margin-top:4px}
+.form{background:white;padding:16px;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #e2e8f0;border-radius:10px;font-size:14px;outline:none}
+input:focus{border-color:#4f46e5}
+.row{display:flex;gap:10px}
+.btn{width:100%;background:#4f46e5;color:white;border:none;padding:13px;border-radius:10px;font-weight:bold;font-size:15px;margin-top:8px;cursor:pointer}
+.filters{display:flex;gap:8px;margin:14px 0}
+.filters button{flex:1;padding:9px;border:1px solid #e2e8f0;background:white;border-radius:20px;cursor:pointer}
+.filters button.active{background:#4f46e5;color:white;border-color:#4f46e5}
+.list{background:white;border-radius:16px;padding:10px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.item{display:flex;justify-content:space-between;align-items:center;padding:12px;border-bottom:1px solid #f1f5f9}
+.item:last-child{border:none}
+.icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.plus{color:#16a34a} .minus{color:#dc2626}
+.del{border:none;background:#fef2f2;color:#dc2626;padding:6px 9px;border-radius:8px;cursor:pointer}
+.empty{text-align:center;color:#94a3b8;padding:20px}
+.footer{text-align:center;color:#94a3b8;font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="header">
+<h1>💰 MoneyTrack</h1><p>Manage your money smartly</p>
+<h2>₹<span id="bal">0</span></h2><p>Total Balance</p>
+</div>
+<div class="stats">
+<div><small>⬆ Income</small><b style="color:#16a34a">₹<span id="inc">0</span></b></div>
+<div><small>⬇ Expense</small><b style="color:#dc2626">₹<span id="exp">0</span></b></div>
+<div><small>🧾 Total</small><b id="count">0</b></div>
+</div>
+<div class="form">
+<input id="name" placeholder="Description - e.g. Salary, Food, Travel">
+<div class="row">
+<input id="amt" type="number" placeholder="Amount ₹">
+<select id="type"><option value="expense">Expense</option><option value="income">Income</option></select>
+</div>
+<select id="cat"><option>Food</option><option>Travel</option><option>College</option><option>Shopping</option><option>Salary</option><option>Other</option></select>
+<button class="btn" onclick="add()">+ Add Transaction</button>
+</div>
+<div class="filters">
+<button class="active" onclick="setFilter('all',this)">All</button>
+<button onclick="setFilter('income',this)">Income</button>
+<button onclick="setFilter('expense',this)">Expense</button>
+</div>
+<div class="list" id="list"></div>
+<p class="footer">Built by Rishu Kumar | Data saved in your browser</p>
+</div>
+<script>
+let data = JSON.parse(localStorage.getItem("moneytrack")) || [];
+let filter = "all";
+const icons = {Food:"🍔",Travel:"🚌",College:"🎓",Shopping:"🛍️",Salary:"💼",Other:"📦"};
+function render(){
+ let bal=0,inc=0,ex=0,html="";
+ let show = data.filter(d=>filter=="all"||d.type==filter);
+ data.forEach(d=>{ if(d.type=="income"){inc+=d.amt;bal+=d.amt} else {ex+=d.amt;bal-=d.amt} });
+ show.forEach(d=>{
+  let idx = data.indexOf(d);
+  html+=`<div class="item"><div style="display:flex;gap:10px;align-items:center"><div class="icon" style="background:#f1f5f9">${icons[d.cat]||"📦"}</div><div><b>${d.name}</b><br><small>${d.cat} • ${d.date}</small></div></div><div style="text-align:right"><b class="${d.type=="income"?"plus":"minus"}">${d.type=="income"?"+":"-"}₹${d.amt}</b><br><button class="del" onclick="del(${idx})">Delete</button></div></div>`
+ });
+ document.getElementById("bal").innerText=bal;
+ document.getElementById("inc").innerText=inc;
+ document.getElementById("exp").innerText=ex;
+ document.getElementById("count").innerText=data.length;
+ document.getElementById("list").innerHTML= html || `<div class="empty">No transactions yet.<br>Add your first entry above.</div>`;
+}
+function add(){
+ let n=document.getElementById("name").value.trim();
+ let a=Number(document.getElementById("amt").value);
+ let t=document.getElementById("type").value;
+ let c=document.getElementById("cat").value;
+ if(!n||!a) return alert("Please enter description and amount");
+ data.unshift({name:n,amt:a,type:t,cat:c,date:new Date().toLocaleDateString("en-IN",{day:"numeric",month:"short"})});
+ localStorage.setItem("moneytrack",JSON.stringify(data));
+ document.getElementById("name").value=""; document.getElementById("amt").value="";
+ render();
+}
+function del(i){ data.splice(i,1); localStorage.setItem("moneytrack",JSON.stringify(data)); render(); }
+function setFilter(f,btn){ filter=f; document.querySelectorAll(".filters button").forEach(b=>b.classList.remove("active")); btn.classList.add("active"); render(); }
+render();
+</script>
+</body>
+</html>
